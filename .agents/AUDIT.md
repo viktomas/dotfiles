@@ -514,3 +514,28 @@ Task `split-review-depth-skill`. The template now outlives the old skill
 name; `/deep-review` reads as what it does. git mv of
 pi/.pi/agent/prompts/review-depth.md -> deep-review.md, review-to-post.md
 hint updated.
+
+## Fold deep checks into review skill; add complexity-validation, data-structures, brief tab - 2026-11-18
+
+Task `split-review-depth-skill`. Tomas's call: problem-validation and
+solution-validation stop being standalone skills (two fewer global
+descriptions) and become progressive-disclosure files under
+`agents/.agents/skills/review/references/`, sharing one copy of the
+deep-check output rules in review/SKILL.md. New references:
+complexity-validation.md (runs on every review; diff-driven requirement →
+cost map, mandatory `Simplify:` line in the final message — Tomas never saw
+"cut X to simplify" surface before) and data-structures.md (auto-triggered
+when the diff touches types/schemas/payloads/persisted state; need, naming,
+shape, compatibility per field; findings are normal P1-P3).
+solution-validation lost its minimal-subset ask (now complexity-validation's
+job; the blind subagent keeps full requirements). `/review-to-post` now
+writes the review skill's Output section as a brief
+(`~/.cache/review-briefs/$TASK_ID.md`, outside the git-tracked state dir)
+and opens it read-only in nvim via `task run -n .brief` (no focus steal;
+dot-name survives fish's tab renaming; `review` would collide with pi's own
+refresh tab) — the MR explanation had been lost since review moved into
+that prompt. `/deep-review` points at the reference files. Opus review
+(sub-review-fold-deep-checks-1794991102): no blocking; fixed tab name/focus,
+brief path, brief + Simplify line in Done/rebase-only runs, naming carve-out
+from the style-nit rule, close tab on publish, nvim -n, cut|alter, section
+ordering. Skipped: description trigger words (budget). check.sh green.

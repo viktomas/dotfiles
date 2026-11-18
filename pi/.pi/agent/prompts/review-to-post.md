@@ -43,6 +43,16 @@ to open, what to check when the author responds. Each note says what to check an
 do for each outcome.
 ```
 
+## The brief
+
+The review file is terse and machine-shaped; the **brief** is what I read to understand the MR. It's the `review` skill's Output section (verdict, why and how, 5 key snippets, complexity hot spots, simplification opportunities, data structures, findings) written to `~/.cache/review-briefs/$TASK_ID.md` (create the directory; spell the path out in every command, shell variables don't survive between calls). Never posted.
+
+- **Initial and re-review**: write it whole.
+- **Refresh**: re-run complexity validation on the whole MR (it's cheap); update the other sections where touched or new code changed them.
+- **Rebase only and Done**: keep it as is, but if it's missing, write it for the whole MR before step 7.
+
+The `Simplify:` line also goes into the review file's `## Summary` (step 5), so runs that don't re-review can repeat it.
+
 A **notes-only file** is the same file with only `# Notes: <MR title>` and the `## Notes for the next review` section: no frontmatter, no Summary, no findings.
 
 ## Steps
@@ -64,7 +74,7 @@ Drafts that don't start with `:robot: AI-generated` are mine: never edit or dele
 
 | After step 1, the file… | Mode |
 |---|---|
-| has findings, `reviewed_sha` = HEAD | **Done.** Run step 6 to confirm drafts match, then the final message |
+| has findings, `reviewed_sha` = HEAD | **Done.** Run step 6 to confirm drafts match, step 7, then the final message |
 | has findings, `reviewed_sha` ≠ HEAD | **Refresh**: the author pushed after the drafts were written |
 | has no findings (missing, notes-only, or emptied by step 1), and I (@viktomas) have threads on the MR | **Re-review** |
 | has no findings, and I have no threads | **Initial** |
@@ -77,7 +87,7 @@ Use the `review` skill for gathering context and for the criteria. Read every di
 
 - **Re-review:** read the notes-only file first, if any. Look at the diff since my last review. For each of my threads decide: addressed, partly addressed, or ignored. Don't re-raise points I already made; draft follow-ups as `reply:` findings. For each note: drop it if resolved, turn it into a finding if the MR should act on it now, otherwise keep it and mention it in the final message.
 - **Refresh:** if `git merge-base --is-ancestor <reviewed_sha> HEAD`, work from `git diff <reviewed_sha>..HEAD`, then apply the untouched/touched/new bullets below. Otherwise the branch was rebased: `git fetch origin <target_branch>` (target from `glab mr view -F json`), make sure `<reviewed_sha>` exists (`git cat-file -e <reviewed_sha>^{commit}` || `git fetch origin <reviewed_sha>`), and run `git range-diff origin/<target_branch> <reviewed_sha> HEAD`.
-  - Every pair is `=`, with no `!`, `<` or `>`: **rebase only**. Keep every finding without re-verifying. Fix each `location:` line against HEAD if the code moved. Skip step 4 and go straight to steps 5–6, which re-anchor the drafts on HEAD. Say "rebase only, drafts re-anchored" in the final message.
+  - Every pair is `=`, with no `!`, `<` or `>`: **rebase only**. Keep every finding without re-verifying. Fix each `location:` line against HEAD if the code moved. Skip step 4 and go straight to steps 5–7 (keep the brief as is), which re-anchor the drafts on HEAD. Say "rebase only, drafts re-anchored" in the final message.
   - Otherwise treat the commits range-diff marks `!` or `>` as the touched/new code. Don't use `git diff <reviewed_sha>..HEAD`, because after a rebase it also contains upstream changes.
   - finding whose code wasn't touched → keep as is, don't re-verify.
   - finding whose code was touched → repeat its **Verified** reproduction. If fixed, remove it and say so in the final message.
@@ -87,14 +97,16 @@ Use the `review` skill for gathering context and for the criteria. Read every di
 
 Initial and re-review: the whole MR. Refresh: only touched or new code.
 
-1. Review following the `review` skill. Tag findings P1/P2/P3.
-2. Use the `subagent` skill to spawn a reviewer that doesn't see your reasoning. Ask it to refute each P1/P2 and to look for simplifications you missed. Drop what it refutes (note it in the Summary), add the simplifications you agree with.
+1. Review following the `review` skill, including its complexity validation (always) and data-structure review (when triggered). Tag findings P1/P2/P3.
+2. Use the `subagent` skill to spawn a reviewer that doesn't see your reasoning. Ask it to refute each P1/P2 and to look for simplifications and data-structure problems you missed. Drop what it refutes (note it in the Summary), add the simplifications you agree with (code-level ones become findings; requirement cuts go to the brief's Simplification opportunities, per complexity validation).
 3. Reproduce every P1/P2 where it's feasible locally: tests, a small script, or `tui-testing`. This overrides the review skill's "don't reproduce in the initial review". Don't start GDK; if only GDK would confirm it, say so in the comment. Record how in **Verified**.
 4. **Leave the worktree clean.** Revert tracked-file changes you made (`git checkout -- <files>`), delete stray untracked files, describe them in **Verified** instead. `git status --porcelain` must be empty, or the next scheduled update of this worktree fails.
 
 ### 5. Write the review file
 
-Write the whole file: frontmatter (`todo` from the arguments, else keep the existing value; `reviewed_sha` = HEAD), Summary, one section per finding (comment guidelines from the `review` skill), and the Notes section carried over and extended (e.g. out-of-scope simplifications). Carry over any `## Problem validation` / `## Solution validation` sections (problem-validation / solution-validation output) unchanged — they are never posted.
+Write the whole file: frontmatter (`todo` from the arguments, else keep the existing value; `reviewed_sha` = HEAD), Summary (including the `Simplify:` line), one section per finding (comment guidelines from the `review` skill), and the Notes section carried over and extended (e.g. out-of-scope simplifications). Carry over any `## Problem validation` / `## Solution validation` sections (`/deep-review` output) unchanged — they are never posted.
+
+Then write the brief (see "The brief"), copying those deep-check sections into it too.
 
 Never write a review summary for GitLab: I write the posted summary myself.
 
@@ -106,11 +118,17 @@ Never write a review summary for GitLab: I write the posted summary myself.
 
 Result: exactly one draft per finding, all on HEAD, and every `draft:` id in the file exists.
 
+### 7. Open the brief in a tab
+
+With `T=~/.agents/skills/task-tabs/scripts/tabs.sh`: run `$T ls "$TASK_ID"`, close every tab whose name is `.brief` or `.brief (<cmd>)` (`$T close "$TASK_ID" <tab-id>`; never the tab holding your own pane, `terminal_$ZELLIJ_PANE_ID`), then open it without stealing focus: `task run "$TASK_ID" -n .brief -- nvim -R -n ~/.cache/review-briefs/$TASK_ID.md`. The leading dot keeps fish from renaming the tab after nvim exits. If that fails, don't retry; give the brief's path in the final message instead.
+
 ## Final message
 
+- One line on what the MR does, then "Brief: `.brief` tab" (or its path).
 - One line per finding: priority, location, the finding in one sentence, and reproduced / re-verified / carried over.
+- Mandatory: `Simplify: cut|alter <requirement> → <what disappears, ~lines>` or `Simplify: none found` (from complexity validation).
 - What you dropped or found fixed, what you couldn't verify, and notes I should act on (e.g. "open an issue for X").
-- After an **initial** review only: if the MR is large (≳500 changed lines), adds a new subsystem or abstraction, or its requirements can't be traced to an issue, add one line: "Consider `/deep-review`, or just the `problem-validation` / `solution-validation` skills, in this session." Nothing more — it's my call.
+- After an **initial** review only: if the MR is large (≳500 changed lines), adds a new subsystem or abstraction, or its requirements can't be traced to an issue, add one line: "Consider `/deep-review` (problem + solution validation) in this session." Nothing more — it's my call.
 - The very last line is exactly one of:
   - `GATE: post - <n> draft comments on <short MR title>`
   - `GATE: post - no findings, ready to approve`
@@ -123,5 +141,5 @@ Result: exactly one draft per finding, all on HEAD, and every `draft:` id in the
 1. `git fetch` and compare with the MR head. If it moved past `reviewed_sha`, run the steps again (it will be a refresh) and show me what changed before publishing.
 2. `note draft publish --all`, then check that `note draft list --json` is empty. Stop if it isn't.
 3. If the file's `todo` is set, mark that TODO done: `glab api -X POST todos/<todo>/mark_as_done`. If it's empty, skip this step: publishing already changes my GitLab review state, and that state is what the autopilot reads.
-4. If the file has notes, rewrite it as notes-only; otherwise `rm "$(task state)"`.
+4. Close the `.brief` tab (as in step 7) and `rm ~/.cache/review-briefs/$TASK_ID.md`. If the file has notes, rewrite it as notes-only; otherwise `rm "$(task state)"`.
 5. End with `DONE: published <n> comments`.

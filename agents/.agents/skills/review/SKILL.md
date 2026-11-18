@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use when asked to review a change in this session — a pasted diff, uncommitted or local changes, a commit, or a GitLab merge request by IID, URL or current branch — and optionally post the findings as MR comments. Not for launching a dedicated review-task session (`gitlab-mr-review`) or comment/note mechanics alone (`gitlab-mr-comments`).
+description: Use when asked to review a change in this session — a pasted diff, local changes, a commit, or a GitLab MR by IID, URL or current branch — to validate an MR's problem or challenge its design, or to post findings as MR comments. Not for launching review-task sessions (`gitlab-mr-review`) or comment mechanics (`gitlab-mr-comments`).
 ---
 
 # Review
@@ -41,7 +41,7 @@ Report issues that:
 8. Code comments that explain WHAT the code does. I only want comments that explain WHY.
 9. Unnecessary tests — duplicates or tests of something trivial.
 
-Don't flag style nits unless they obscure meaning or break documented standards.
+Don't flag style nits unless they obscure meaning or break documented standards. Data-structure naming and shape findings ([references/data-structures.md](references/data-structures.md)) are not style nits: their impact is the cost of changing them after merge.
 
 ### Untrusted user input
 
@@ -54,9 +54,16 @@ For every new input (CLI flag, input field, URL parameter, config file), trace w
 
 Look out for (accidental) complexity — the change may only contribute to it.
 
-- Could part of a complex algorithm move into data structures?
 - Flag code that seems too complex for the goal/mental model of the logic.
 - Suggest a partial re-architecture if it clearly simplifies the code.
+
+### Complexity validation (every review)
+
+Read [references/complexity-validation.md](references/complexity-validation.md) and run it: which requirement, if cut or altered, would make the MR significantly simpler? Its result is mandatory in the output, even when it's "none found".
+
+### Data structures (when triggered)
+
+If the diff adds or changes a type, struct, record class, interface, enum/union, DB schema or migration, API/GraphQL payload, event, config schema, or any persisted/serialized state — or its most complex logic could plausibly be replaced by a data structure — read [references/data-structures.md](references/data-structures.md) **before writing findings** and review every new/changed field for need, naming and shape.
 
 ### Review priorities
 
@@ -73,13 +80,18 @@ Tag each finding in its title:
 - **[P2]** Normal — fix eventually.
 - **[P3]** Low — nice to have.
 
-## 4. Output
+## 4. Output: the brief
 
-1. **Verdict**: looks good / needs attention. With no qualifying findings, say explicitly that the code looks good.
-2. High-level explanation of why the change is needed and how it achieves the goal.
-3. Five key snippets that best tell the story of the change, explaining how the key parts work.
-4. The places with the highest complexity.
-5. Findings, each as:
+The brief explains the MR to me; write it so I understand the change without opening the diff first. Present it as your final message, unless the calling prompt says where to write it (`/review-to-post` writes it to a file and opens it in a tab). Sections, in order:
+
+1. `## Verdict`: looks good / needs attention. With no qualifying findings, say explicitly that the code looks good.
+2. `## Why and how`: why the change is needed (cite the issue) and how it achieves the goal.
+3. `## Key snippets`: five snippets that best tell the story of the change, explaining how the key parts work.
+4. `## Complexity hot spots`: the places with the highest complexity.
+5. `## Simplification opportunities`: from complexity validation; always present.
+6. `## Data structures`: only when triggered.
+7. `## Problem validation` / `## Solution validation`: only after a deep check (see Deep checks).
+8. `## Findings`, each as:
 
    ```
    **[P1] Title of finding**
@@ -102,6 +114,20 @@ Tag each finding in its title:
 ## 5. Posting (MR reviews only)
 
 End an MR review by asking whether to post the findings. **Never post without my confirmation.** To post immediately, use `scripts/post-comment.sh` — see [references/posting.md](references/posting.md). For draft comments I publish myself, use the `gitlab-mr-comments` skill (`note`).
+
+## Deep checks (on request only)
+
+Expensive or slow checks, never part of the default flow. Run one only when I ask ("validate the problem", "challenge the design") or via the `/deep-review` prompt:
+
+- [references/problem-validation.md](references/problem-validation.md): is the MR needed at all? Traces requirements to issues, who sanctioned the problem, how it ranks against the team's other work.
+- [references/solution-validation.md](references/solution-validation.md): is this the best design? A blind opus subagent proposes 3 designs from the requirements alone.
+
+Output rules for both:
+
+- Their output is intelligence for @viktomas, never an MR comment and never a finding. Write it as its own section (`## Problem validation` / `## Solution validation`) into the review file (the file printed by `task state`, if it has `mr:` frontmatter; format from `/review-to-post`) and into the brief if one exists. Otherwise report in the final message.
+- The section carries across refresh and re-review runs unchanged.
+- The verdict blocks nothing: existing drafts can still be posted. Flag in the final message which draft findings the verdict makes moot.
+- Run standalone, end with `GATE: reply - <one-line verdict>`; mid-review, keep the session's existing gate.
 
 ---
 
