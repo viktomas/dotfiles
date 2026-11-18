@@ -23,9 +23,14 @@ clean:
 	rm -f init.lua
 #	rm -f lua/plugins/minipack.lua
 
-# Run the structural-editing integration tests (loads the real config so the
-# parinfer/paredit/parpar plugins and keymaps are present).
-test:
+# Run the test suites (loads the real config so the plugins and keymaps
+# are present).
+test: test-structural test-prompt
+
+test-structural:
 	nvim --headless -c "luafile tests/structural_editing.lua"
 
-.PHONY: all clean test
+test-prompt:
+	nvim --headless -c "luafile tests/prompt_complete.lua"
+
+.PHONY: all clean test test-structural test-prompt

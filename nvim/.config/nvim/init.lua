@@ -83,6 +83,7 @@ require("plugins.formatter")
 require("plugins.love2d")
 require("plugins.fennel")
 require("plugins.task")
+require("plugins.prompt_complete").setup()
 -- require("plugins.gitlab")
 require("permalink")
 
