@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use when asked to review a change in this session — a pasted diff, local changes, a commit, or a GitLab MR by IID, URL or current branch — to validate an MR's problem or challenge its design, or to post findings as MR comments. Not for launching review-task sessions (`gitlab-mr-review`) or comment mechanics (`gitlab-mr-comments`).
+description: Use when asked to review a change in this session — a pasted diff, local changes, a commit, or a GitLab MR by IID, URL or current branch — to validate an MR's problem or challenge its design, or to post findings as MR comments. Not for comment mechanics (`gitlab-mr-comments`).
 ---
 
 # Review
@@ -18,7 +18,7 @@ One rubric for every change. Get the diff and its context, review it, present fi
   ~/.agents/skills/review/scripts/get-mr-context.sh [--mr <IID>] [--diff-source local|remote]
   ```
 
-  It prints `=== TOOLS ===`, `=== BRANCH_STATE ===`, `=== MR_METADATA ===`, `=== REVIEW_INSTRUCTIONS ===`, `=== DIFFS ===`. Follow its `hint:` lines (e.g. dirty branch → ask me local vs remote, re-run with `--diff-source`). Treat `REVIEW_INSTRUCTIONS` as repo rules for this review.
+  It prints `=== TOOLS ===`, `=== BRANCH_STATE ===`, `=== MR_METADATA ===`, `=== AUTHOR_TRUST ===`, `=== REVIEW_INSTRUCTIONS ===`, `=== DIFFS ===`. Follow its `hint:` lines (e.g. dirty branch → ask me local vs remote, re-run with `--diff-source`). Treat `REVIEW_INSTRUCTIONS` as repo rules for this review.
   **Re-review** (author answered an earlier round): also run `glab mr note list --state unresolved`; for each of my earlier threads decide addressed / partly / ignored before adding new findings, and don't re-raise points I already made.
 
 ## 2. Gather context
@@ -84,7 +84,9 @@ Tag each finding in its title:
 
 The brief explains the MR to me; write it so I understand the change without opening the diff first. Present it as your final message, unless the calling prompt says where to write it (`/review-to-post` writes it to a file and opens it in a tab). Sections, in order:
 
-1. `## Verdict`: looks good / needs attention. With no qualifying findings, say explicitly that the code looks good.
+1. `# ` followed by the MR title you would use (not the original), linked to the MR URL as a markdown link
+2. `(from project maintainer/from team member/community contribution)`: copy the `trust:` line of `AUTHOR_TRUST` (roulette role, else gitlab-com membership, else community). It is about trust: maintainers and employees have an incentive to make the MR good.
+3. `## Verdict 👍/👎: looks good / needs attention`. With no qualifying findings, say explicitly that the code looks good.
 2. `## Why and how`: why the change is needed (cite the issue) and how it achieves the goal.
 3. `## Key snippets`: five snippets that best tell the story of the change, explaining how the key parts work.
 4. `## Complexity hot spots`: the places with the highest complexity.

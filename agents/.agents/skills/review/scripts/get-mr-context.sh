@@ -123,6 +123,48 @@ else
   fi
 fi
 
+# ── Section: author trust ─────────────────────────────────────────────
+# maintainer/reviewer: reviewer roulette data (per-project role).
+# team member: member of the gitlab-com group (what drives the GitLab Team Member badge).
+# otherwise: community contributor.
+echo ""
+echo "=== AUTHOR_TRUST ==="
+
+AUTHOR=""
+if [ "$HAS_GLAB" = true ] && command -v jq >/dev/null 2>&1 && [ -n "${MR_JSON:-}" ]; then
+  AUTHOR=$(echo "$MR_JSON" | jq -r '.author.username // empty')
+fi
+if [ -n "$AUTHOR" ]; then
+  AUTHOR_ID=$(echo "$MR_JSON" | jq -r '.author.id // empty')
+  PROJECT_PATH=$(echo "$MR_JSON" | jq -r '.references.full // empty' | sed 's/!.*//')
+  PROJECT_KEY="${PROJECT_PATH##*/}"
+  ROLE=""
+  if [ -n "$AUTHOR" ]; then
+    ROLE=$(curl -fsS --max-time 20 https://gitlab-org.gitlab.io/gitlab-roulette/roulette.json 2>/dev/null |
+      jq -r --arg u "$AUTHOR" --arg p "$PROJECT_KEY" \
+        '[.[]|select(.username==$u)|.projects[$p] // empty]|first // empty' 2>/dev/null || true)
+  fi
+  TEAM=false
+  if [ -n "$AUTHOR_ID" ] && glab api "groups/gitlab-com/members/all/$AUTHOR_ID" >/dev/null 2>&1; then
+    TEAM=true
+  fi
+  echo "author: $AUTHOR"
+  echo "project: $PROJECT_PATH"
+  echo "roulette_role: ${ROLE:-none}"
+  echo "gitlab_team_member: $TEAM"
+  if echo "$ROLE" | grep -qi "maintainer"; then
+    echo "trust: project maintainer"
+  elif [ -n "$ROLE" ]; then
+    echo "trust: project reviewer ($ROLE)"
+  elif [ "$TEAM" = true ]; then
+    echo "trust: team member"
+  else
+    echo "trust: community contribution"
+  fi
+else
+  echo "trust: unknown (needs glab, jq and MR metadata)"
+fi
+
 # ── Section: review instructions ──────────────────────────────────────
 echo ""
 echo "=== REVIEW_INSTRUCTIONS ==="
