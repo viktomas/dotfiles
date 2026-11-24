@@ -19,6 +19,7 @@ The unsubmitted review lives in the file printed by `task state`. It is the **so
 mr: <mr url>
 todo: <todo id, or empty>
 reviewed_sha: <full sha the drafts are anchored to>
+trust: <AUTHOR_TRUST `trust:` line, e.g. "project maintainer" — carried into the next review>
 ---
 # Review: <MR title>
 
@@ -53,13 +54,13 @@ The review file is terse and machine-shaped; the **brief** is what I read to und
 
 The `Simplify:` line also goes into the review file's `## Summary` (step 5), so runs that don't re-review can repeat it.
 
-A **notes-only file** is the same file with only `# Notes: <MR title>` and the `## Notes for the next review` section: no frontmatter, no Summary, no findings.
+A **notes-only file** is the same file with only the frontmatter (kept, so a later re-review has its `reviewed_sha` anchor and recorded `trust:`), the `# Notes: <MR title>` heading and the `## Notes for the next review` section: no Summary, no findings.
 
 ## Steps
 
 ### 0. Worktree at MR head
 
-Compare `git rev-parse HEAD` with the MR `sha` (`glab mr view -F json`). If they differ and `git pull --ff-only` doesn't fix it, stop with `FAILED: worktree not at MR head`.
+Run the review skill's context script from the worktree: `~/.agents/skills/review/scripts/get-mr-context.sh --mr <IID> --no-diff` (metadata, trust and instructions; no diff). Compare `git rev-parse HEAD` with the `sha` in its `MR_METADATA`. If they differ and `git pull --ff-only` doesn't fix it, stop with `FAILED: worktree not at MR head`.
 
 ### 1. Reconcile the file with the drafts
 
@@ -79,14 +80,14 @@ Drafts that don't start with `:robot: AI-generated` are mine: never edit or dele
 | has no findings (missing, notes-only, or emptied by step 1), and I (@viktomas) have threads on the MR | **Re-review** |
 | has no findings, and I have no threads | **Initial** |
 
-If step 1 emptied the file, rewrite it as notes-only first (keep the Notes section, drop the rest).
+If step 1 emptied the file, rewrite it as notes-only first (keep the frontmatter and the Notes section, drop the rest).
 
 ### 3. Context
 
-Use the `review` skill for gathering context and for the criteria. Read every discussion (`glab mr note list`) and trace the requirements to the linked issue(s).
+Use the `review` skill for gathering context and for the criteria. **Initial and re-review:** re-run the context script without `--no-diff` for the whole-MR diff (the step 0 run gave you the other sections). **Refresh and Done:** the step 0 `--no-diff` run is your metadata — unless the brief is missing, in which case re-run without `--no-diff` (writing it needs the whole-MR diff). If the script's DIFFS gate ever asks local-vs-remote (e.g. a fork MR), don't ask me: re-run with `--diff-source remote`. Read every discussion (`glab mr note list`) and trace the requirements to the linked issue(s).
 
 - **Re-review:** read the notes-only file first, if any. Look at the diff since my last review. For each of my threads decide: addressed, partly addressed, or ignored. Don't re-raise points I already made; draft follow-ups as `reply:` findings. For each note: drop it if resolved, turn it into a finding if the MR should act on it now, otherwise keep it and mention it in the final message.
-- **Refresh:** if `git merge-base --is-ancestor <reviewed_sha> HEAD`, work from `git diff <reviewed_sha>..HEAD`, then apply the untouched/touched/new bullets below. Otherwise the branch was rebased: `git fetch origin <target_branch>` (target from `glab mr view -F json`), make sure `<reviewed_sha>` exists (`git cat-file -e <reviewed_sha>^{commit}` || `git fetch origin <reviewed_sha>`), and run `git range-diff origin/<target_branch> <reviewed_sha> HEAD`.
+- **Refresh:** if `git merge-base --is-ancestor <reviewed_sha> HEAD`, work from `git diff <reviewed_sha>..HEAD`, then apply the untouched/touched/new bullets below. Otherwise the branch was rebased: `git fetch origin <target_branch>` (target from `MR_METADATA`), make sure `<reviewed_sha>` exists (`git cat-file -e <reviewed_sha>^{commit}` || `git fetch origin <reviewed_sha>`), and run `git range-diff origin/<target_branch> <reviewed_sha> HEAD`.
   - Every pair is `=`, with no `!`, `<` or `>`: **rebase only**. Keep every finding without re-verifying. Fix each `location:` line against HEAD if the code moved. Skip step 4 and go straight to steps 5–7 (keep the brief as is), which re-anchor the drafts on HEAD. Say "rebase only, drafts re-anchored" in the final message.
   - Otherwise treat the commits range-diff marks `!` or `>` as the touched/new code. Don't use `git diff <reviewed_sha>..HEAD`, because after a rebase it also contains upstream changes.
   - finding whose code wasn't touched → keep as is, don't re-verify.
@@ -104,7 +105,7 @@ Initial and re-review: the whole MR. Refresh: only touched or new code.
 
 ### 5. Write the review file
 
-Write the whole file: frontmatter (`todo` from the arguments, else keep the existing value; `reviewed_sha` = HEAD), Summary (including the `Simplify:` line), one section per finding (comment guidelines from the `review` skill), and the Notes section carried over and extended (e.g. out-of-scope simplifications). Carry over any `## Problem validation` / `## Solution validation` sections (`/deep-review` output) unchanged — they are never posted.
+Write the whole file: frontmatter (`todo` from the arguments, else keep the existing value; `reviewed_sha` = HEAD; `trust` from `AUTHOR_TRUST`, keeping the existing value if it says `unknown`, else writing `trust: unknown` if neither gives a value), Summary (including the `Simplify:` line), one section per finding (comment guidelines from the `review` skill), and the Notes section carried over and extended (e.g. out-of-scope simplifications). Carry over any `## Problem validation` / `## Solution validation` sections (`/deep-review` output) unchanged — they are never posted.
 
 Then write the brief (see "The brief"), copying those deep-check sections into it too.
 
@@ -141,5 +142,5 @@ With `T=~/.agents/skills/task-tabs/scripts/tabs.sh`: run `$T ls "$TASK_ID"`, clo
 1. `git fetch` and compare with the MR head. If it moved past `reviewed_sha`, run the steps again (it will be a refresh) and show me what changed before publishing.
 2. `note draft publish --all`, then check that `note draft list --json` is empty. Stop if it isn't.
 3. If the file's `todo` is set, mark that TODO done: `glab api -X POST todos/<todo>/mark_as_done`. If it's empty, skip this step: publishing already changes my GitLab review state, and that state is what the autopilot reads.
-4. Close the `.brief` tab (as in step 7) and `rm ~/.cache/review-briefs/$TASK_ID.md`. If the file has notes, rewrite it as notes-only; otherwise `rm "$(task state)"`.
+4. Close the `.brief` tab (as in step 7) and `rm ~/.cache/review-briefs/$TASK_ID.md`. If the file has notes, rewrite it as notes-only — keep the frontmatter (`reviewed_sha` and `trust` are what the next re-review anchors on) but empty `todo:`, which step 3 just marked done; otherwise `rm "$(task state)"`.
 5. End with `DONE: published <n> comments`.
