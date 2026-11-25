@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # get-mr-context.sh — Gather MR metadata, author trust, branch state, and diffs.
 #
-# With glab:  slim MR metadata + author trust + diffs from remote or local
+# With glab:  slim MR metadata + author trust + size + diffs from remote or local
 # Without glab: branch state only; other sections report why they're missing
 #
 # Usage:
@@ -212,6 +212,30 @@ if [ -n "$AUTHOR" ]; then
 else
   echo "trust: unknown (needs glab, jq and MR metadata)"
   echo "hint: never guess the trust line in the brief — write (trust unknown)"
+fi
+
+# ── Section: MR size ──────────────────────────────────────────────────
+# Counted from the remote MR diff (not local git), so it is independent of
+# branch state and also works with --no-diff. Raw counts: lockfiles and
+# generated files are included, so a huge number may be mostly noise.
+echo ""
+echo "=== MR_SIZE ==="
+
+if [ "$HAS_GLAB" = true ] && [ -n "$MR_JSON" ]; then
+  if SIZE_DIFF=$(glab mr diff --raw ${MR_ARGS[@]+"${MR_ARGS[@]}"} 2>/dev/null); then
+    awk '
+      /^diff --git /  { files++; inhunk=0; next }
+      /^@@ /          { inhunk=1; next }
+      inhunk && /^\+/ { add++; next }
+      inhunk && /^-/  { del++; next }
+      END { printf "files: %d\nadded: %d\nremoved: %d\n", files, add, del }
+    ' <<<"$SIZE_DIFF"
+  else
+    echo "size: unknown (glab mr diff failed)"
+  fi
+else
+  echo "size: unknown (needs glab and MR metadata)"
+  echo "hint: never guess the size in the brief — omit it"
 fi
 
 # ── Section: review instructions ──────────────────────────────────────

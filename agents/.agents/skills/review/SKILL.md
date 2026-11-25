@@ -18,7 +18,7 @@ One rubric for every change. Get the diff and its context, review it, present fi
   ~/.agents/skills/review/scripts/get-mr-context.sh [--mr <IID>] [--diff-source local|remote] [--no-diff]
   ```
 
-  It prints `=== TOOLS ===`, `=== BRANCH_STATE ===`, `=== MR_METADATA ===` (slim: identity, author, diff anchors, pipeline, description), `=== AUTHOR_TRUST ===`, `=== REVIEW_INSTRUCTIONS ===`, `=== DIFFS ===`. Follow its `hint:` lines (e.g. dirty branch → ask me local vs remote, re-run with `--diff-source`). Treat `REVIEW_INSTRUCTIONS` as repo rules for this review.
+  It prints `=== TOOLS ===`, `=== BRANCH_STATE ===`, `=== MR_METADATA ===` (slim: identity, author, diff anchors, pipeline, description), `=== AUTHOR_TRUST ===`, `=== MR_SIZE ===`, `=== REVIEW_INSTRUCTIONS ===`, `=== DIFFS ===`. Follow its `hint:` lines (e.g. dirty branch → ask me local vs remote, re-run with `--diff-source`). Treat `REVIEW_INSTRUCTIONS` as repo rules for this review.
   **Re-review** (author answered an earlier round): if this session already ran the script for this MR, re-run it with `--mr <IID> --no-diff`; otherwise run it without the flag (a calling prompt's routing wins). Then run `glab mr note list` — all discussions, not just unresolved ones, because an author can resolve a thread without fixing it — and for each of my earlier threads decide addressed / partly / ignored before adding new findings; don't re-raise points I already made.
 
 ## 2. Gather context
@@ -86,6 +86,7 @@ The brief explains the MR to me; write it so I understand the change without ope
 
 1. `# ` followed by the MR title you would use (not the original), linked to the MR URL as a markdown link
 2. `(from project maintainer / project reviewer / team member / community contribution / trust unknown)`: copy the `trust:` line from this session's `AUTHOR_TRUST` output, or the review file's recorded `trust:` — the file's value wins when this session's run says `unknown`. If neither exists, run the context script first; if it still says `unknown`, write `(trust unknown)`. Never infer the trust line — it is about trust: maintainers and employees have an incentive to make the MR good.
+   Directly after it, on the same line, add the size from `MR_SIZE`: `· N files, +A / −R` (e.g. `(from team member · 12 files, +340 / −85)`). If `MR_SIZE` says unknown, omit the size; never estimate it. Raw counts include lockfiles/generated files — if the diff is clearly dominated by those, say so briefly (`, mostly generated`).
 3. `## Verdict 👍/👎: looks good / needs attention`. With no qualifying findings, say explicitly that the code looks good.
 4. `## Why and how`: why the change is needed (cite the issue) and how it achieves the goal.
 5. `## Key snippets`: five snippets that best tell the story of the change, explaining how the key parts work.
