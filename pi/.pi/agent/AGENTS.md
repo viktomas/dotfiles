@@ -4,8 +4,9 @@ My work context lives at `~/workspace/gl/work`.
 
 ## End every final message with a marker line
 
-When `$TASK_ID` is set, the last line of your final message tells my attention queue
-what you need from me. Make it exactly one of:
+The last line of your final message tells my attention queue what you need
+from me — whether or not `$TASK_ID` is set (task-less sessions, including
+the `main` session, queue the same way). Make it exactly one of:
 
 - `GATE: <kind> - <what I must do, one line>`. Kinds: `reply` (answer a question),
   `decide` (pick between options), `review` (look at your work), `post` (publish
