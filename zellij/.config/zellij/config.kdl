@@ -103,6 +103,20 @@ keybinds clear-defaults=true {
             };
             SwitchToMode "normal"
         }
+        // Help overlay: fuzzy-pick a doc from ~/.config/help (source: help/),
+        // rendered with bat. `e` edits it in a new tab, any other key closes.
+        bind "?" {
+            SetPaneFrameStyle "none";
+            Run "bash" "-c" "$HOME/bin/help-pick" {
+                floating true
+                close_on_exit true
+                x "10%"
+                y "10%"
+                width "80%"
+                height "80%"
+            };
+            SwitchToMode "normal"
+        }
         // zellij-hints (kitty-hints / tmux-thumbs style): overlays the
         // focused pane with letter labels on URLs and paths. Lowercase
         // label: open URL / copy path. Uppercase: copy URL / copy+paste

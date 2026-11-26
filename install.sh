@@ -25,6 +25,7 @@ stow ripgrep
 stow helix
 stow yamlfmt
 stow zellij
+stow help
 stow karabiner
 stow kanata
 stow ghostty

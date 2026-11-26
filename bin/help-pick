@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Help overlay: fuzzy-pick a doc from ~/.config/help/*.md, render it with bat.
+#   e         edit the doc in nvim in a new zellij tab
+#   any other key  close
+# Usage: help-pick [topic]   (topic skips the picker)
+# Bound in zellij pane mode: Ctrl y, ?
+set -u
+dir="$HOME/.config/help"
+shopt -s nullglob
+topics=()
+for f in "$dir"/*.md; do b=${f##*/}; topics+=("${b%.md}"); done
+[ ${#topics[@]} -gt 0 ] || { echo "no docs in $dir"; read -rsn1; exit 1; }
+
+topic=${1:-}
+if [ -n "$topic" ] && [ ! -f "$dir/$topic.md" ]; then
+  query=$topic topic=
+fi
+if [ -z "$topic" ]; then
+  topic=$(printf '%s\n' "${topics[@]}" | fzf --query "${query:-}" ${query:+--select-1} \
+    --prompt 'help> ' --height=100% --reverse \
+    --preview "bat --color=always --style=plain --paging=never '$dir/{}.md'") || exit 0
+  [ -n "$topic" ] || exit 0
+fi
+
+file=$(realpath "$dir/$topic.md")
+clear
+bat --color=always --style=plain --paging=never "$file"
+printf '\n  \033[2me edit · any other key closes\033[0m'
+IFS= read -rsn1 key
+if [ "$key" = e ]; then
+  if [ -n "${ZELLIJ:-}" ]; then
+    zellij action new-tab -n "help:$topic" --close-on-exit -c "$(dirname "$file")" -- nvim "$file" >/dev/null
+  else
+    exec nvim "$file"
+  fi
+fi

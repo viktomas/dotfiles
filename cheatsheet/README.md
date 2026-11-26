@@ -7,7 +7,7 @@ symlinked, it's just source + generated PDFs.
 ## Build
 
     typst compile keyboard.typ        # one-off -> keyboard.pdf
-    typst watch   vim.typ             # live reload while editing
+    typst watch   zellij.typ          # live reload while editing
 
     for f in *.typ; do [ "$f" = lib.typ ] || typst compile "$f"; done   # all
 
@@ -84,8 +84,8 @@ normal → pane (`Ctrl y`), then the sub-modes. The last panel explains the two
 tab features whose names don't say what they do (sync, toggle). When a
 keybind changes in the kdl, change it here and recompile.
 
-### vim.typ
+### vim
 
-Panels of `rows()`. Currently mini.surround only (actions, targets, examples,
-`n`/`l` search suffixes, gotchas) — deliberately sparse; add panels as things
-stop sticking.
+Moved out: vim help is now a zellij overlay (`Ctrl y`, `?`) rendering
+`../help/.config/help/vim.md` with bat; `e` edits it. Add a topic by dropping
+another `.md` there. Script: `../bin/help-pick`.
