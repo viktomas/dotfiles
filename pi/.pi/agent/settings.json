@@ -1,5 +1,7 @@
 {
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.6.1",
+  "doubleEscapeAction": "tree",
+  "treeFilterMode": "no-tools",
   "hideThinkingBlock": true,
   "defaultProvider": "fireworks",
   "defaultModel": "accounts/fireworks/routers/glm-5p3-fast",
