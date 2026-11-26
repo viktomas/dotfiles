@@ -123,14 +123,14 @@ End an MR review by asking whether to post the findings. **Never post without my
 Expensive or slow checks, never part of the default flow. Run one only when I ask ("validate the problem", "challenge the design") or via the `/deep-review` prompt:
 
 - [references/problem-validation.md](references/problem-validation.md): is the MR needed at all? Traces requirements to issues, who sanctioned the problem, how it ranks against the team's other work.
-- [references/solution-validation.md](references/solution-validation.md): is this the best design? A blind opus subagent proposes 3 designs from the requirements alone.
+- [references/solution-validation.md](references/solution-validation.md): is this the best design? A blind opus subagent proposes 3 designs (simplest / surgical / generic) from the user-visible problem alone. Runs only after problem validation, and not when the problem is `not needed` or `overfitted`.
 
 Output rules for both:
 
 - Their output is intelligence for @viktomas, never an MR comment and never a finding. Write it as its own section (`## Problem validation` / `## Solution validation`) into the review file (the file printed by `task state`, if it has `mr:` frontmatter; format from `/review-to-post`) and into the brief if one exists. Otherwise report in the final message.
 - The section carries across refresh and re-review runs unchanged.
 - The verdict blocks nothing: existing drafts can still be posted. Flag in the final message which draft findings the verdict makes moot.
-- Run standalone, end with `GATE: reply - <one-line verdict>`; mid-review, keep the session's existing gate.
+- Run standalone, end with `GATE: reply - <one-line verdict>` (both checks: `<problem verdict>; <solution verdict | skipped: reason>`); mid-review, keep the session's existing gate.
 
 ---
 
