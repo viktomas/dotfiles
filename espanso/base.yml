@@ -29,6 +29,8 @@ matches:
     replace: '<kbd></kbd>'
   - trigger: "..tl"
     replace: '- [ ] '
+  - trigger: "..100"
+    replace: ':100_start: :100_end:'
   # Common spelling mistakes
   - trigger: "lenght"
     replace: 'length'
