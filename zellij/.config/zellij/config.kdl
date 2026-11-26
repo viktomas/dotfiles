@@ -65,6 +65,19 @@ keybinds clear-defaults=true {
             SwitchToMode "normal"
         }
 // <<< task-keybinds
+        // Close the current task: confirm, then `task done` (id from the ts-<id> session name).
+        bind "x" {
+            SetPaneFrameStyle "none";
+            Run "bash" "-c" "id=${ZELLIJ_SESSION_NAME#ts-}; n=$(task get $id name 2>/dev/null || echo $id); printf 'Close task \"%s\"? [y/N] ' \"$n\"; read -n1 a; echo; [ \"$a\" = y ] && task done $id" {
+                floating true
+                close_on_exit true
+                x "20%"
+                y "40%"
+                width "60%"
+                height "15%"
+            };
+            SwitchToMode "normal"
+        }
         // AI-assisted task kickoff (work repo). Plain new task: Ctrl+y A (task-keybinds block).
         bind "a" {
             SetPaneFrameStyle "none";
