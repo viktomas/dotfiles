@@ -123,11 +123,14 @@ keybinds clear-defaults=true {
         // path into the pane. Esc cancels.
         // Source: ~/workspace/private/zellij-hints (github.com/viktomas/zellij-hints),
         // cloned+built by install.sh
+        // Frames stay on while the overlay opens (the plugin lays labels over
+        // the framed content); the plugin drops them itself on exit. Hiding
+        // them before launch resized the pane and raced the viewport capture.
         bind "u" {
-            SetPaneFrameStyle "none";
             LaunchOrFocusPlugin "file:/Users/tomas/workspace/private/zellij-hints/target/wasm32-wasip1/release/zellij-hints.wasm" {
                 floating true
                 skip_cache true // dev: pick up rebuilt wasm without restarting zellij
+                frame_style_on_exit "none"
                 // defaults shown; uncomment to override:
                 // alphabet "abcdefghijklmnopqrstuvwxyz"
                 // url_fg "#00afff"
