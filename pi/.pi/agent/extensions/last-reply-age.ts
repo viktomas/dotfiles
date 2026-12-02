@@ -42,9 +42,10 @@
  * - `model_select`: cold when the model guarantees a TTL, else no state.
  * - `agent_settled`: last-reply timestamp (covers aborts — that's still
  *   "when the session paused").
- * - An adaptive timer (30s, 5s in the last 90s of a warm entry) keeps the
- *   "ago"/countdown text current while idle and flips warm to cold at
- *   expiry. Timer callbacks never throw into pi.
+ * - A boundary-aligned timer, re-armed by every update(), re-renders
+ *   exactly when the text changes (minute ticks; every second in the last
+ *   30s of a warm entry) and flips warm to cold at expiry. Timer callbacks
+ *   never throw into pi.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -53,15 +54,11 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 // (statuses are joined sorted by key) the task name leads, followed by this
 // indicator: "📋 <task name> ● last reply 2h ago · cache ● 3m".
 const STATUS_KEY = "task-last-reply";
-const REFRESH_MS = 30_000;
-/** Tick faster while a warm entry is close to expiry, so the countdown and
- * the warm→cold flip stay honest. */
-const FAST_REFRESH_MS = 5_000;
-const FAST_REFRESH_THRESHOLD_MS = 90_000;
+const IDLE_REFRESH_MS = 30_000;
 /** Re-bill estimates below this are noise; hide them. */
 const MISS_COST_FLOOR = 0.05;
 /** How long after a warming ping the ♨ marker stays up. */
-const WARMING_MARKER_MS = 2 * REFRESH_MS;
+const WARMING_MARKER_MS = 60_000;
 /** Assistant outcomes that never touched the provider cache. */
 const FAILED_STOP_REASONS = ["error", "pending", "deferred"] as const;
 
@@ -78,20 +75,20 @@ type CacheState =
 	| { kind: "none" };
 
 function formatAgo(ms: number): string {
-	const s = Math.max(0, Math.floor(ms / 1000));
-	if (s < 60) return `${s}s ago`;
-	const m = Math.floor(s / 60);
+	const m = Math.max(0, Math.floor(ms / 60_000));
+	if (m < 1) return "<1m ago";
 	if (m < 60) return `${m}m ago`;
 	const h = Math.floor(m / 60);
 	if (h < 24) return `${h}h ago`;
 	return `${Math.floor(h / 24)}d ago`;
 }
 
+/** Seconds countdown inside this window, whole minutes before it. */
+const COUNTDOWN_MS = 30_000;
+
 function formatIn(ms: number): string {
-	const s = Math.max(0, Math.ceil(ms / 1000));
-	if (s < 60) return `${s}s`;
-	const m = Math.floor(s / 60);
-	if (m < 10) return `${m}m${s % 60}s`;
+	if (ms <= COUNTDOWN_MS) return `${Math.max(0, Math.ceil(ms / 1000))}s`;
+	const m = Math.ceil(ms / 60_000);
 	if (m < 60) return `${m}m`;
 	return `${Math.floor(m / 60)}h`;
 }
@@ -202,11 +199,34 @@ export default function (pi: ExtensionAPI) {
 		timer = undefined;
 	};
 
+	/** Time until the rendered text next changes: the next minute boundary
+	 * of "last reply", or of the cache countdown (every second in its last
+	 * 30s), whichever comes first. */
 	const tickDelayMs = (): number => {
-		if (cache.kind === "warm" && cache.warmUntil - Date.now() < FAST_REFRESH_THRESHOLD_MS) {
-			return FAST_REFRESH_MS;
+		const now = Date.now();
+		let delay = Infinity;
+		if (lastAt !== undefined) {
+			const elapsed = Math.max(0, now - lastAt);
+			// "ago" changes at the boundary of its displayed unit.
+			const unit = elapsed < 3_600_000 ? 60_000 : elapsed < 86_400_000 ? 3_600_000 : 86_400_000;
+			delay = unit - (elapsed % unit);
 		}
-		return REFRESH_MS;
+		if (lastWarmPing !== undefined) {
+			const d = lastWarmPing + WARMING_MARKER_MS - now;
+			if (d > 0) delay = Math.min(delay, d);
+		}
+		if (cache.kind === "warm") {
+			const left = cache.warmUntil - now;
+			if (left <= 0) {
+				delay = Math.min(delay, 1000);
+			} else if (left <= COUNTDOWN_MS) {
+				delay = Math.min(delay, left % 1000 || 1000);
+			} else {
+				delay = Math.min(delay, left - COUNTDOWN_MS, left % 60_000 || 60_000);
+			}
+		}
+		if (!Number.isFinite(delay)) delay = IDLE_REFRESH_MS;
+		return Math.max(50, delay + 30);
 	};
 
 	const tick = () => {
@@ -214,8 +234,8 @@ export default function (pi: ExtensionAPI) {
 			update();
 		} catch {
 			// A timer callback must never crash pi; the next tick retries.
+			scheduleTick();
 		}
-		scheduleTick();
 	};
 
 	const scheduleTick = () => {
@@ -264,6 +284,8 @@ export default function (pi: ExtensionAPI) {
 		}
 		parts.push(renderCache(currentCtx));
 		currentCtx.ui.setStatus(STATUS_KEY, parts.join(theme.fg("dim", " · ")));
+		// Every state change goes through here; re-arm for the new state.
+		scheduleTick();
 	};
 
 	/** Recompute the whole state from the persisted session entries. */
