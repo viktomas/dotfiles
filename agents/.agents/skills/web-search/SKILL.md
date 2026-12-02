@@ -10,8 +10,15 @@ post-processed summary with source links. A simple query takes 30–60s, so set
 your bash tool timeout to at least 180s. For complicated, multi-step research
 queries set the bash tool timeout to 1000s.
 
+**Always prefix with `env -u ANTHROPIC_API_KEY`** — pi (and any other agent
+harness) exports its own `ANTHROPIC_API_KEY` into the bash environment, and
+the CLI gives that env var precedence over the stored claude.ai login. Without
+the prefix every search bills the API key (WebSearch is ~$10/1000 searches on
+the API, bundled in the subscription); with it, the sub-claude uses its own
+Keychain login.
+
 ```bash
-claude -p "Search the web: <what to look up>. Purpose: <why you need it, so results are summarized for your goal>. Cite sources." --allowed-tools WebSearch WebFetch
+env -u ANTHROPIC_API_KEY claude -p "Search the web: <what to look up>. Purpose: <why you need it, so results are summarized for your goal>. Cite sources." --allowed-tools WebSearch WebFetch
 ```
 
 Notes:
@@ -28,8 +35,8 @@ Examples:
 
 ```bash
 # straight lookup
-claude -p "Search the web: latest stable Node.js version and release date. Cite sources." --allowed-tools WebSearch WebFetch
+env -u ANTHROPIC_API_KEY claude -p "Search the web: latest stable Node.js version and release date. Cite sources." --allowed-tools WebSearch WebFetch
 
 # targeted read of a known page
-claude -p "Fetch https://nodejs.org/en/about/previous-releases and tell me the EOL date of Node 22." --allowed-tools WebSearch WebFetch
+env -u ANTHROPIC_API_KEY claude -p "Fetch https://nodejs.org/en/about/previous-releases and tell me the EOL date of Node 22." --allowed-tools WebSearch WebFetch
 ```

@@ -89,6 +89,8 @@ require("permalink")
 
 require('render-markdown').setup({
   completions = { lsp = { enabled = true } },
+  -- 'padded' (default) breaks when long cells wrap; 'raw' only swaps the pipes
+  pipe_table = { cell = 'raw' },
 })
 
 vim.keymap.set("n", "<leader>c", ":GitPermalink<CR>", { noremap = true, silent = true })

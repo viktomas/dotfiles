@@ -21,3 +21,4 @@ pi/.pi/agent/duo-sessions.log
 pi/.pi/agent/fleet
 *.orbit-backup
 .orbit-managed
+claude/.claude/skills/synced

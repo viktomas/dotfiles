@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.7.0",
   "doubleEscapeAction": "tree",
   "treeFilterMode": "no-tools",
   "hideThinkingBlock": true,
@@ -16,5 +16,6 @@
   "packages": [
     "npm:pi-gitlab-duo"
   ],
-  "theme": "light/dark"
+  "theme": "light/dark",
+  "cacheWarming": "idle"
 }

@@ -1,4 +1,5 @@
 {
+  "app.suspend": [],
   "tui.editor.cursorUp": [
     "up",
     "ctrl+p"

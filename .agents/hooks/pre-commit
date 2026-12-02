@@ -1,6 +1,9 @@
 #!/bin/sh
 # pre-commit - run the scaffolding check only when scaffolding paths are
 # staged, so data/config commits stay fast and are never blocked.
+# The check runs against the *index* (exported to a temp tree), never the
+# working tree - unstaged edits and untracked files must not block or be
+# altered by a commit.
 # Activated by: git config core.hooksPath .agents/hooks
 # Revert:      git config --unset core.hooksPath && rm -r .agents/hooks
 
@@ -8,5 +11,15 @@ changed=$(git diff --cached --name-only |
   grep -E '^(AGENTS\.md|\.pi/|\.agents/|agents/\.agents/skills/|pi/\.pi/agent/(AGENTS\.md$|skills/|prompts/)|claude/\.claude/)' || true)
 [ -n "$changed" ] || exit 0
 
-echo "scaffolding paths staged - running .agents/check.sh" >&2
-sh .agents/check.sh
+echo "scaffolding paths staged - running .agents/check.sh on the index" >&2
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT INT TERM
+git checkout-index -a --prefix="$tmp/"
+# submodule gitlinks export as empty dirs - their content lives in the
+# submodule's own repo and is not part of this commit; drop them so the
+# check does not demand a SKILL.md that the index cannot contain
+find "$tmp" -type d -empty -delete
+
+# run the staged copy of the validator, so the commit is judged by the
+# rules that ship with it
+sh "$tmp/.agents/check.sh"

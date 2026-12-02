@@ -199,3 +199,62 @@ The default tmux shell (fish) can hang in a zellij prompt hook, so start a bash 
 that `exec`s `glab duo cli --gitlab-base-url http://gitlab.<x>.caproni.test:8080 --gitlab-auth-token …`.
 The starting agent mode isn't stable across sessions (it may start in auto or build), so press Tab until
 the footer shows the mode you want (`<mode> (tab to switch)`). Don't count Tab presses.
+
+## Init:1/2 forever: `getaddrinfo: Temporary failure in name resolution` for `gitlab-dev-stack-*.svc`
+
+Seen on A on 2026-11-29 evening, after `colima start` on a crashed VM. The webservice and sidekiq
+`dependencies` init container looped on `[ClickHouse] FATAL: … gitlab-dev-stack-clickhouse.gitlab-dev-stack.svc:8123
+(getaddrinfo: Temporary failure in name resolution)`, coredns logged `plugin/kubernetes: waiting for
+Kubernetes API before starting server` and `caproni-run.sh` timed out after 900 s. "Temporary failure"
+is SERVFAIL: CoreDNS answers that until its kubernetes plugin has synced with the API server.
+`coredns-custom` was fine (it isn't the cause, so leave it alone). After `colima restart` the error
+**cleared by itself about 3.5 min after the VM booted** (coredns pod created 21:28:39Z, the init container
+passed at 21:32:04Z, and the CNPG Postgres pod was recreated at 21:28:51Z). The previous agent checked
+2 min after the restart and called it still broken. Check it yourself; don't keep restarting:
+
+```bash
+kubectl --context caproni-a exec deploy/gitlab-toolbox -c toolbox -- getent hosts gitlab-dev-stack-clickhouse.gitlab-dev-stack.svc
+kubectl --context caproni-a -n gitlab logs -l app=webservice -c dependencies --tail=5   # timestamps are UTC
+```
+
+If `getent` resolves, wait for the init containers, then run `caproni-stop.sh a` and `caproni-run.sh a` (~90 s).
+If it still fails >5 min after boot, the VM network is stale (see "kubectl `host is down`"), so run `colima restart` once.
+Two things don't matter here: k3s's `Failed to load kernel module br_netfilter` / `bridge-nf-call-iptables` warning
+shows up on every boot, healthy ones included, and the VM pausing while the laptop sleeps
+(`colima ssh -- cat /proc/uptime` falls behind the wall clock) makes recovery look slower in wall time.
+
+## Killed DWS doesn't come back (edit mode); fast DWS reloads with `watchfiles`
+
+Seen on A on 2026-11-27 (caproni 4.44.1). `kill`/SIGTERM of `duo-workflow-service` makes DWS shut down gracefully and
+**exit 0**, and the reloader's overseer only restarts non-zero exits, so DWS stays dead. `kill -9` does get a restart,
+but only 2 per `caproni run` (the retry counter never resets; the third death prints `Stopped`). For repeated DWS
+changes, wrap DWS in `watchfiles` once in `caproni.local.yaml` (top-level `reloaders:`), then `caproni-stop.sh a` +
+`caproni-run.sh a` (no `caproni up` needed):
+
+```yaml
+reloaders:
+  ai-gateway:
+    mirror:
+      edit_mode_processes:
+        duo-workflow-service:
+          command: "bash -c '.gitlab/caproni/wait-for-gitlab.sh && exec .venv/bin/watchfiles --target-type command --filter python --sigint-timeout 10 .venv/bin/duo-workflow-service ai ai_gateway duo_workflow_service lib contract'"
+```
+
+Verified 2026-11-29: a `.py` change or `git switch` in `repos/ai-gateway` gives a new DWS listening on :50052 in ~8 s,
+unlimited times. A change mid-workflow kills that workflow; `ai_gateway` itself doesn't reload. Revert the override
+when done. Details and the Workhorse/Rails `lib/` variants: `~/workspace/gl/work/knowledge/file-access/poc/caproni-fast-loop.md`.
+
+## New DWS server capability doesn't reach the client
+
+Seen on A on 2026-11-29. Rails caches DWS `ListCapabilities` for 1 h under the single key
+`ai_flows_metadata:dws_capabilities` (`ee/app/services/ai/flows_metadata_service.rb`), so after deploying a DWS that
+advertises a new capability, `aiFlowsMetadata` still returns the old list. Clear it with `.gitlab/caproni/exec.sh`
+(`Rails.cache.delete('ai_flows_metadata:dws_capabilities')`), and restart `duo`: the CLI fetches the metadata once per process.
+
+## Recovery after a laptop crash (edit-mode instance)
+
+Seen on A on 2026-11-29: colima down, tmux empty, `/tmp` wiped. `colima start` (~20 s); A's k3d containers came back
+with Docker (no `k3d cluster start`); pods Running within ~40 s, stale `*-caproni` copy deployments in `Unknown`. Then
+`caproni-stop.sh a` (~76 s, deletes the copies, scales the originals back) **before** `caproni-run.sh a` (~100 s). Total
+~4 min. Clear the DWS-capability cache (entry above) if a test depends on server capabilities. If init containers loop
+on name resolution, see "Init:1/2 forever" above: wait, don't restart.
