@@ -1,0 +1,72 @@
+#!/bin/bash
+# pilama — run pi inside the Docker sandbox, using the local Ollama model.
+#
+# Usage:
+#   pilama                 interactive, current folder mounted read-write
+#   pilama -r              mount the workspace read-only
+#   pilama -m <model-id>   override model (default: inkling-2-mini:latest)
+#   pilama -w <dir>        mount <dir> instead of the current folder
+#   anything else is passed through to pi (e.g. -p "prompt", --list-models)
+#
+# Sandbox layout:
+#   - pi runs in the pi-sandbox image (built from ~/pi-sandbox/Dockerfile)
+#   - Ollama stays on the host, reached via host.docker.internal
+#   - only ~/pi-sandbox/models.json and the workspace folder are mounted;
+#     no host credentials, sessions or extensions are exposed
+
+set -euo pipefail
+
+IMAGE=pi-sandbox:latest
+SANDBOX_DIR="$HOME/pi-sandbox"
+MODEL="inkling-2-mini:latest"
+WORKDIR="$(pwd -P)"   # physical path: avoids Docker Desktop silent-empty mounts via symlinks
+MOUNT_MODE="rw"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -r|--read-only) MOUNT_MODE="ro"; shift ;;
+    -m|--model)     MODEL="$2"; shift 2 ;;
+    -w|--workspace) WORKDIR="$2"; shift ;;
+    -h|--help)      sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *)              break ;;  # first non-flag arg: rest goes to pi
+  esac
+done
+
+# Resolve to physical path even when -w was given a symlinked path.
+WORKDIR="$(cd "$WORKDIR" && pwd -P)"
+
+# Docker Desktop only shares some host paths; mounts outside them come
+# through as EMPTY directories with no error. Refuse rather than confuse.
+case "$WORKDIR" in
+  "$HOME"/*|/Users/*|/Volumes/*) : ;;
+  *)
+    echo "pilama: refusing to mount '$WORKDIR'" >&2
+    echo "  Docker Desktop does not share this path; the mount would be silently empty." >&2
+    echo "  Move the folder under ~/ or /Volumes, or adjust Docker Desktop file sharing." >&2
+    exit 1
+    ;;
+esac
+
+# Build the image on first use.
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  echo "pilama: building $IMAGE from $SANDBOX_DIR ..." >&2
+  docker build -t "$IMAGE" "$SANDBOX_DIR"
+fi
+
+# Ollama must be reachable on the host.
+if ! curl -sf -o /dev/null --max-time 3 http://localhost:11434/api/tags; then
+  echo "pilama: Ollama is not reachable at localhost:11434 — start it first (ollama serve)." >&2
+  exit 1
+fi
+
+# Attach a TTY only for interactive use; print mode (-p) must run without one.
+TTY_FLAGS=""
+if [[ -t 0 && $# -eq 0 ]]; then
+  TTY_FLAGS="-it"
+fi
+
+exec docker run --rm $TTY_FLAGS \
+  -v "$SANDBOX_DIR/models.json:/root/.pi/agent/models.json:ro" \
+  -v "$WORKDIR:/workspace:$MOUNT_MODE" \
+  "$IMAGE" \
+  --model "$MODEL" "$@"

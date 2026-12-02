@@ -9,6 +9,7 @@ ln -s "$LOCATION/.gitconfig-private" ~/.gitconfig-private
 ln -s "$LOCATION/.profile" ~/.profile
 ln -s "$LOCATION/.ag-ignore" ~/.ag-ignore
 ln -s "$LOCATION/bin/" ~/
+ln -s "$LOCATION/pi/pi-sandbox" ~/pi-sandbox
 ln -s "$LOCATION/.global-gitignore" ~/.gitignore
 ln -s "$LOCATION/.goduignore" ~/.goduignore
 ln -s "$LOCATION/.yamllint.yaml" ~/.yamllint.yaml
