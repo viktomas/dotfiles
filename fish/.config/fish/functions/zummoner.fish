@@ -33,18 +33,12 @@ quotes, formatting, or additional commentary. Do not use markdown or any
 other formatting. Do not include the command into a code block.
 Don't include the shell itself (bash, zsh, etc.) in the command.
 "
-    set -l model ""
-
-    if test -r "$HOME/$config/io.datasette.llm/default_model.txt"
-        set model (cat "$HOME/$config/io.datasette.llm/default_model.txt")
-    else
-        set model (llm models default)
-    end
+    set -l model (pi-model sonnet)
 
     commandline "$QUESTION ... $model"
     commandline -f repaint
 
-    set -l response (llm "$PROMPT")
+    set -l response (pi -p --no-tools --no-session --no-extensions --no-skills --no-context-files --no-mcp --model $model "$PROMPT")
     set -l COMMAND (echo "$response" | sed 's/```//g' | tr -d '\n')
 
     if test -n "$COMMAND"

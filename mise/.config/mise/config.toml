@@ -7,7 +7,7 @@ go = "latest"
 node = "24.16.0"
 "npm:@earendil-works/pi-coding-agent" = "latest"
 pnpm = "latest"
-python = "3.12"
+python = "latest"
 yarn = "latest"
 "npm:@tobilu/qmd" = "latest"
 "github:simonw/rodney" = "latest"
@@ -16,6 +16,8 @@ yarn = "latest"
 uv = "0.12.22"
 kubectl = "1.37.2"
 helm = "4.3.1"
+yt-dlp = "latest"
+ollama = "latest"
 
 [settings]
 # Always use the global (homebrew) glab: gitlab-lsp's committed mise/config.toml
