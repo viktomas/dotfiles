@@ -1,5 +1,7 @@
-source ~/.secrets/secrets
-source ~/.secrets/caproni
+# brew: /opt/homebrew on macOS, /home/linuxbrew on Linux
+test -x /home/linuxbrew/.linuxbrew/bin/brew; and /home/linuxbrew/.linuxbrew/bin/brew shellenv fish | source
+test -f ~/.secrets/secrets; and source ~/.secrets/secrets
+test -f ~/.secrets/caproni; and source ~/.secrets/caproni
 # Caproni Dev CAs for node (additive to the default roots); rebuilt by `caproni-trust`
 test -f ~/.local/share/caproni/ca-bundle.pem; and set -gx NODE_EXTRA_CA_CERTS ~/.local/share/caproni/ca-bundle.pem
 set -gx RIPGREP_CONFIG_PATH ~/.ripgreprc
@@ -126,7 +128,7 @@ if status is-interactive
 end
 
 # Added by GDK bootstrap
-/opt/homebrew/bin/mise activate fish | source
+command -q mise; and mise activate fish | source
 
 # The next line updates PATH for the Google Cloud SDK.
 if [ -f '/Users/tomas/google-cloud-sdk/path.fish.inc' ]

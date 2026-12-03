@@ -1,0 +1,190 @@
+# Simple, modern, secure file encryption
+brew "age"
+# Record and share terminal sessions
+brew "asciinema"
+# Automatic configure script builder
+brew "autoconf"
+# Bourne-Again SHell, a UNIX command interpreter
+brew "bash"
+# Clone of cat(1) with syntax highlighting and Git integration
+brew "bat"
+# Resource monitor. C++ version and continuation of bashtop and bpytop
+brew "btop"
+# Software library to render fonts
+brew "freetype"
+# Low-level library for pixel manipulation
+brew "pixman"
+# Container runtimes on MacOS (and Linux) with minimal setup
+brew "colima"
+# GNU File, Shell, and Text utilities
+brew "coreutils"
+# Modern diagram scripting language that turns text to diagrams
+brew "d2"
+# Diff that understands syntax
+brew "difftastic"
+# Load/unload environment variables based on $PWD
+brew "direnv"
+# Pack, ship and run any application as a lightweight container
+brew "docker"
+# C/C++ and Java libraries for Unicode and globalization
+brew "icu4c@79"
+# Image format providing lossless and lossy compression for web images
+brew "webp"
+# Validate EPUB files, version 2.0 and later
+brew "epubcheck"
+# Perl lib for reading and writing EXIF metadata
+brew "exiftool"
+# Simple, fast and user-friendly alternative to find
+brew "fd"
+# SDL2 compatibility layer that uses SDL3 behind the scenes
+brew "sdl2-compat"
+# Play, record, convert, and stream select audio and video codecs
+brew "ffmpeg"
+# Collection of GNU find, xargs, and locate
+brew "findutils"
+# User-friendly command-line shell for UNIX-like operating systems
+brew "fish"
+# CLI tool for interacting with Forgejo
+brew "forgejo-cli"
+# Command-line fuzzy finder written in Go
+brew "fzf"
+# GitHub command-line tool
+brew "gh"
+# Distributed revision control system
+brew "git"
+# C library implementing the SSH2 protocol
+brew "libssh2"
+# Syntax-highlighting pager for git and diff output
+brew "git-delta"
+# Git extension for versioning large files
+brew "git-lfs"
+# Open-source GitLab command-line tool
+brew "glab"
+# GNU Transport Layer Security (TLS) Library
+brew "gnutls"
+# GNU Privacy Guard (OpenPGP)
+brew "gnupg"
+# Simple golang utility helping to discover large files/folders
+brew "godu"
+# Library access to GnuPG
+brew "gpgme"
+# Image processing tools collection
+brew "graphicsmagick"
+# YAML Parser
+brew "libyaml"
+# Easy plain text accounting with command-line, terminal and web UIs
+brew "hledger"
+# Tools and libraries to manipulate images in select formats
+brew "imagemagick"
+# Handy way to save and run project-specific commands
+brew "just"
+# Multi-format archive and compression library
+brew "libarchive"
+# Library to render SVG files using Cairo
+brew "librsvg"
+# Powerful, lightweight programming language
+brew "lua"
+# Utility for directing compilation
+brew "make"
+# Polyglot runtime manager (asdf rust clone)
+brew "mise"
+# Incremental parsing library
+brew "tree-sitter"
+# Ambitious Vim-fork focused on extensibility and agility
+brew "neovim"
+# HTTP(S) server and reverse proxy, and IMAP/POP3 proxy server
+brew "nginx"
+# Tiny, lightning fast, feature-packed file manager
+brew "nnn"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
+# Package compiler and linker metadata toolkit
+brew "pkgconf"
+# Tool for managing OCI containers and pods
+brew "podman"
+# PDF rendering library (based on the xpdf-3.0 code base)
+brew "poppler"
+# Command-line interface for SQLite
+brew "sqlite"
+# Ultra-fast CSV data-wrangling toolkit
+brew "qsv"
+# Fast, efficient and secure backup program
+brew "restic"
+# Search tool like grep and The Silver Searcher
+brew "ripgrep"
+# Intuitive find & replace CLI
+brew "sd"
+# Organize software neatly under a single directory tree (e.g. /usr/local)
+brew "stow"
+# Open source continuous file synchronization application
+brew "syncthing", restart_service: :changed
+# Simplified and community-driven man pages
+brew "tldr"
+# Terminal multiplexer
+brew "tmux"
+# Display directories as trees (with optional color/HTML output)
+brew "tree"
+# Parser generator tool
+brew "tree-sitter-cli"
+# Markup-based typesetting system
+brew "typst"
+# Collection of Linux utilities
+brew "util-linux"
+# Executes a program periodically, showing output fullscreen
+brew "watch"
+# Pluggable terminal workspace, with terminal multiplexer as the base feature
+brew "zellij"
+# Shell extension to navigate your filesystem faster
+brew "zoxide"
+# Command-line interface for 1Password
+cask "1password-cli"
+# Memory training application
+cask "anki"
+# E-books management software
+cask "calibre"
+# Terminal-based AI coding assistant
+cask "claude-code"
+# Finds duplicate files in a computer system
+cask "dupeguru"
+# Cross-platform Text Expander written in Rust
+cask "espanso"
+# JetBrains Mono patched with Nerd Fonts developer icons
+cask "font-jetbrains-mono-nerd-font"
+# Terminal emulator that uses platform-native UI and GPU acceleration
+cask "ghostty"
+# Free and open-source image editor
+cask "gimp"
+# Speech to text application
+cask "handy"
+# Terminal emulator as alternative to Apple's Terminal app
+cask "iterm2"
+# Password manager app
+cask "keepassxc"
+# Free cross-platform office suite, fresh version
+cask "libreoffice"
+# 2D game framework for Lua
+cask "love"
+# Intercept, modify, replay, save HTTP/S traffic
+cask "mitmproxy"
+# Desktop sync client for Nextcloud software products
+cask "nextcloud"
+# VPN client for secure internet access and private browsing
+cask "nordvpn"
+# Open-source software for live streaming and screen recording
+cask "obs"
+# Programmable solid 3D CAD modeller
+cask "openscad@snapshot"
+# Parametric 2d/3d CAD
+cask "solvespace"
+# Music streaming service
+cask "spotify"
+# Virtual machines UI using QEMU
+cask "utm"
+# Open-source code editor
+cask "visual-studio-code"
+# Open-source code editor
+cask "visual-studio-code@insiders"
+# Multimedia player
+cask "vlc"
+# Open-source markdown editor
+cask "zettlr"
