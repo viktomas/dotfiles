@@ -38,9 +38,9 @@ if status is-interactive
         bind --mode insert \cx zummoner
     end
 
-    zoxide init fish --no-cmd | source
-    mise activate fish | source
-    direnv hook fish | source
+    command -q zoxide; and zoxide init fish --no-cmd | source
+    command -q mise; and mise activate fish | source
+    command -q direnv; and direnv hook fish | source
 
     # --- zellij tab naming -------------------------------------------------
     # Tab name = "base (activity)":
