@@ -27,13 +27,14 @@ trust: <AUTHOR_TRUST `trust:` line, e.g. "project maintainer" — carried into t
 For me and the next agent, never posted. What the MR does, what you checked, the verdict,
 and findings you dropped and why (e.g. "the verifier refuted X: Y already handles it").
 
-## [P1] <one-line finding>
+## [Blocking | Blocking (fast follow-up possible) | Non-blocking | Nit] <one-line finding>
 location: `<path>:<line>` | general  ← a new diff or MR-level comment, or
 reply: <discussion id>               ← a reply on one of my existing threads
 draft: <draft note id>               ← filled in by step 6
 impact: user-facing | maintenance
 
-<the comment body, exactly as drafted, starting with :robot: AI-generated>
+<the comment body, exactly as drafted, starting with :robot: AI-generated; for a reproduced
+finding it ends with the <details> reproduction section>
 
 **Verified:** what you ran, how long it took, any setup or temporary code changes. Enough
 for a later run to repeat it quickly, or skip it if the code didn't change.
@@ -98,12 +99,14 @@ Use the `review` skill for gathering context and for the criteria. **Initial and
 
 Initial and re-review: the whole MR. Refresh: only touched or new code.
 
-1. Review following the `review` skill, including its complexity validation (always) and data-structure review (when triggered). Tag findings P1/P2/P3.
-2. Use the `subagent` skill to spawn a reviewer that doesn't see your reasoning. Ask it to refute each P1/P2 and to look for simplifications and data-structure problems you missed. Drop what it refutes (note it in the Summary), add the simplifications you agree with (code-level ones become findings; requirement cuts go to the brief's Simplification opportunities, per complexity validation).
-3. Reproduce every P1/P2 where it's feasible locally: tests, a small script, or `tui-testing`. This overrides the review skill's "don't reproduce in the initial review". Don't start GDK; if only GDK would confirm it, say so in the comment. Record how in **Verified**.
+1. Review following the `review` skill, including its complexity validation (always) and data-structure review (when triggered). Record every finding with `review_findings` `add` (the skill's Findings store), each with a severity (the skill's Severity section). Refresh: findings carried over from the file stay in the file; only new ones go through the store.
+2. Run `review_findings` `verify` with `repo` = the worktree, `base` = the MR's diff base (`base_sha` from `MR_METADATA`; refresh: `reviewed_sha`), `head` = HEAD, `trust` = the `AUTHOR_TRUST` line. It tests each proposed `blocking` / `fast-follow` finding in a blind subagent and records the verdict; refuted ones drop out (override with `update` `verify confirmed` if the verifier's evidence is wrong). Apply severity suggestions you agree with. Resolve `uncertain`/`error` verdicts yourself with `update` (`evidence.kind: verify`). Separately, use the `subagent` skill to spawn one reviewer that doesn't see your reasoning and looks only for simplifications and data-structure problems you missed; add the ones you agree with (code-level ones become findings; requirement cuts go to the brief's Simplification opportunities, per complexity validation).
+3. Reproduce every confirmed `blocking` / `fast-follow` finding where it's feasible locally: tests, a small script, or `tui-testing`. This overrides the review skill's "don't reproduce in the initial review". Don't start GDK; if only GDK would confirm it, say so in the comment and record `infeasible`. Record every attempt with `update` `evidence: {kind: reproduce, result: reproduced | not_reproduced | infeasible, how}`: `how` is one line (command, duration, setup). `reproduced` also needs `steps` (markdown the author can rerun: commands, the test or script, temporary code changes) and `observed` (the output excerpt showing the defect); the store renders both into the comment's `<details>` section. `not_reproduced` doesn't drop the finding: decide whether the repro or the finding was wrong, then `update` with `verify refuted` (drop) or a `note` (keep, and why).
 4. **Leave the worktree clean.** Revert tracked-file changes you made (`git checkout -- <files>`), delete stray untracked files, describe them in **Verified** instead. `git status --porcelain` must be empty, or the next scheduled update of this worktree fails.
 
 ### 5. Write the review file
+
+`review_findings` `show` `format: gate` must say `ready` before you write; otherwise finish step 4 for the listed findings. `show` `format: review-file` renders the finding sections (with `**Verified:**` from the evidence) and the `dropped` lines for the Summary; refresh: pass `ids` to render only the new findings.
 
 Write the whole file: frontmatter (`todo` from the arguments, else keep the existing value; `reviewed_sha` = HEAD; `trust` from `AUTHOR_TRUST`, keeping the existing value if it says `unknown`, else writing `trust: unknown` if neither gives a value), Summary (including the `Simplify:` line), one section per finding (comment guidelines from the `review` skill), and the Notes section carried over and extended (e.g. out-of-scope simplifications). Carry over any `## Problem validation` / `## Solution validation` sections (`/deep-review` output) unchanged — they are never posted.
 
@@ -126,13 +129,15 @@ With `T=~/.agents/skills/task-tabs/scripts/tabs.sh`: run `$T ls "$TASK_ID"`, clo
 ## Final message
 
 - One line on what the MR does, then "Brief: `.brief` tab" (or its path).
-- One line per finding: priority, location, the finding in one sentence, and reproduced / re-verified / carried over.
+- The `verdict:` line from `show` `format: gate` (suggest approving / needs changes — what blocks depends on trust).
+- One line per finding: severity, location, the finding in one sentence, and reproduced / re-verified / carried over.
 - Mandatory: `Simplify: cut|alter <requirement> → <what disappears, ~lines>` or `Simplify: none found` (from complexity validation).
 - What you dropped or found fixed, what you couldn't verify, and notes I should act on (e.g. "open an issue for X").
 - After an **initial** review only: if the MR is large (≳500 changed lines), adds a new subsystem or abstraction, or its requirements can't be traced to an issue, add one line: "Consider `/deep-review` (problem + solution validation) in this session." Nothing more — it's my call.
 - The very last line is exactly one of:
   - `GATE: post - <n> draft comments on <short MR title>`
   - `GATE: post - no findings, ready to approve`
+  - when the verdict is "suggest approving" but there are drafts: `GATE: post - <n> draft comments on <short MR title>, suggest approving`
   - `GATE: decide - <the question, one line>`
   - `FAILED: <what broke>`
 

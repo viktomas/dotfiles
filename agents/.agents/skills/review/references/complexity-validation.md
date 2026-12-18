@@ -33,4 +33,4 @@ and half the tests.
   opportunity) or `Simplify: none found`.
 - Not posted as an MR comment by default. If an opportunity cuts an
   **MR-only** requirement (nobody asked for it), it may also become a normal
-  [P2] finding asking whether it's needed.
+  `non-blocking` finding asking whether it's needed.

@@ -19,8 +19,14 @@
     "types": ["node"],
     "baseUrl": ".",
     "paths": {
+      // pi-coding-agent is linked at the top level; its siblings (pi-ai, …) and
+      // typebox only exist in mise's hoisted store under .mise/node_modules.
       "@earendil-works/*": [
-        "/Users/tomas/.local/share/mise/installs/npm-earendil-works-pi-coding-agent/latest/node_modules/@earendil-works/pi-coding-agent/../*"
+        "/Users/tomas/.local/share/mise/installs/npm-earendil-works-pi-coding-agent/latest/node_modules/@earendil-works/pi-coding-agent/../*",
+        "/Users/tomas/.local/share/mise/installs/npm-earendil-works-pi-coding-agent/latest/node_modules/.mise/node_modules/@earendil-works/*"
+      ],
+      "typebox": [
+        "/Users/tomas/.local/share/mise/installs/npm-earendil-works-pi-coding-agent/latest/node_modules/.mise/node_modules/typebox"
       ]
     }
   },

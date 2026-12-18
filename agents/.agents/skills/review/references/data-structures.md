@@ -55,7 +55,7 @@ parent-id juggling).
   structure or field: `structure.field | change | need | naming | shape`,
   with ✓ or a few words per cell. Then the "could a data structure replace
   this algorithm?" answer, one line per hot spot.
-- Each real problem is also a normal P1–P3 finding (posted like any other).
-  Severity: persisted/public shape problems and illegal states are usually
-  P1/P2 — they're expensive to fix after merge; naming of internal fields is
-  P2/P3.
+- Each real problem is also a normal finding (posted like any other).
+  Severity: persisted/public shape problems are usually `blocking` — a
+  follow-up MR can't change a released shape; illegal states in internal
+  types are `fast-follow`; naming of internal fields is `non-blocking`/`nit`.

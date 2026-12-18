@@ -9,15 +9,15 @@ S=~/.agents/skills/review/scripts/post-comment.sh
 
 # Inline comment on an added/modified line (new side)
 $S --mr <IID> --file path/to/file.ext --line 42 \
-  --message "**[P1] Title**
+  --message "**[Blocking] Title**
 
 Description of the issue."
 
 # Inline comment on a removed line (old side)
-$S --mr <IID> --file path/to/file.ext --old-line 10 --message "**[P2] Title** ..."
+$S --mr <IID> --file path/to/file.ext --old-line 10 --message "**[Non-blocking] Title** ..."
 
 # Multiline comment (range on the new side)
-$S --mr <IID> --file path/to/file.ext --line 42:48 --message "**[P1] Title** ..."
+$S --mr <IID> --file path/to/file.ext --line 42:48 --message "**[Blocking] Title** ..."
 
 # General (non-positioned) comment
 $S --mr <IID> --message "Overall: looks good!"

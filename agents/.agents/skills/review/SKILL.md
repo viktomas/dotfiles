@@ -73,12 +73,21 @@ If the diff adds or changes a type, struct, record class, interface, enum/union,
 4. Prefer predictable production behavior; crashing beats silent degradation.
 5. Check errors against codes or stable identifiers, never error messages.
 
-### Priority levels
+### Severity
 
-Tag each finding in its title:
-- **[P1]** Urgent — fix before merging.
-- **[P2]** Normal — fix eventually.
-- **[P3]** Low — nice to have.
+Each finding gets one severity (store value → label in its title):
+- `blocking` → **[Blocking]**: introduces a defect that can't be released.
+- `fast-follow` → **[Blocking (fast follow-up possible)]**: a correctness issue acceptable short term (e.g. a UI inconsistency) or a maintainability issue that must be fixed in the next MR, but needn't block this one.
+- `non-blocking` → **[Non-blocking]**: would improve UX or maintainability; not critical.
+- `nit` → **[Nit]**: small nice-to-have (simplify or add a comment, simplify a test).
+
+**What blocks the MR** depends on the `AUTHOR_TRUST` line:
+- GitLab team member (project maintainer / project reviewer / team member): only `blocking`. With none, suggest approving; `fast-follow` findings are posted and fixed in the next MR.
+- Community contribution or trust unknown: `blocking` and `fast-follow`. We can't know the contributor will come back for a follow-up.
+
+### Findings store
+
+Record every finding in the shared store as you find it, never only in prose: the `review_findings` pi tool (`action: add`), or without it `scripts/findings.ts add --json '{…}'` (same fields; usage in the script header). It numbers findings (`F1`…), warns on overlapping ones, and owns the lifecycle `proposed → confirmed → reproduced | refuted`. Status changes only through evidence (`action: update` with `evidence: {kind, result, how}`); the first `verify` verdict must come from `action: verify` (pass `repo`, `base`, `head` and `trust`), which runs one blind subagent per `blocking` / `fast-follow` finding that tries to refute it with new evidence and may suggest another severity. Only a `verify refuted` verdict drops a finding; a failed reproduction makes you decide. A `reproduced` record needs `steps` (commands, test code, temporary changes a reader can rerun) and `observed` (the output); they're rendered into the comment as a collapsed `<details>` section. `action: show` renders the `## Findings` section (`format: brief`) and the gate (`format: gate`): readiness, plus the trust-based verdict above.
 
 ## 4. Output: the brief
 
@@ -87,17 +96,17 @@ The brief explains the MR to me; write it so I understand the change without ope
 1. `# ` followed by the MR title you would use (not the original), linked to the MR URL as a markdown link
 2. `(from project maintainer / project reviewer / team member / community contribution / trust unknown)`: copy the `trust:` line from this session's `AUTHOR_TRUST` output, or the review file's recorded `trust:` — the file's value wins when this session's run says `unknown`. If neither exists, run the context script first; if it still says `unknown`, write `(trust unknown)`. Never infer the trust line — it is about trust: maintainers and employees have an incentive to make the MR good.
    Directly after it, on the same line, add the size from `MR_SIZE`: `· N files, +A / −R` (e.g. `(from team member · 12 files, +340 / −85)`). If `MR_SIZE` says unknown, omit the size; never estimate it. Raw counts include lockfiles/generated files — if the diff is clearly dominated by those, say so briefly (`, mostly generated`).
-3. `## Verdict 👍/👎: looks good / needs attention`. With no qualifying findings, say explicitly that the code looks good.
+3. `## Verdict 👍/👎: suggest approving / needs changes`, from the `verdict:` line of `show` (see Severity: what blocks depends on trust). With no findings, say explicitly that the code looks good.
 4. `## Why and how`: why the change is needed (cite the issue) and how it achieves the goal.
 5. `## Key snippets`: five snippets that best tell the story of the change, explaining how the key parts work.
 6. `## Complexity hot spots`: the places with the highest complexity.
 7. `## Simplification opportunities`: from complexity validation; always present.
 8. `## Data structures`: only when triggered.
 9. `## Problem validation` / `## Solution validation`: only after a deep check (see Deep checks).
-10. `## Findings`, each as:
+10. `## Findings`: paste `review_findings` `show` `format: brief` (refuted findings come out as `dropped` lines; readiness is not required for the initial brief). Each finding renders as:
 
    ```
-   **[P1] Title of finding**
+   **[Blocking] Title of finding**
    File: `path/to/file.ext`, lines 42–48
    Why it's a problem, when it happens, what it affects.
    ```
@@ -107,7 +116,7 @@ The brief explains the MR to me; write it so I understand the change without ope
 1. Be clear about why the issue is a problem.
 2. Communicate severity appropriately — don't exaggerate.
 3. Be brief — at most 1 paragraph.
-4. Keep code snippets under 3 lines, in inline code or code blocks.
+4. Keep code snippets under 3 lines, in inline code or code blocks. The reproduction goes in the `<details>` section the store renders, not in the paragraph.
 5. Use \`\`\`suggestion blocks ONLY for concrete replacement code (minimal lines, no commentary inside). Preserve the exact leading whitespace of the replaced lines.
 6. State the scenarios/environments where the issue arises. IMPORTANT: focus on the impact on the user or app stability.
 7. Matter-of-fact tone — helpful, not accusatory.
@@ -134,4 +143,4 @@ Output rules for both:
 
 ---
 
-After the review, expect me to ask you to verify the user impact of the P1 and P2 findings by running the code and reproducing them — don't do that in the initial review.
+After the review, expect me to ask you to verify the user impact of the `blocking` and `fast-follow` findings by running the code and reproducing them — don't do that in the initial review. When I do: `review_findings` `verify` first, then reproduce the confirmed ones and record each attempt as `reproduce` evidence (`reproduced` with `steps` + `observed`, `not_reproduced`, or `infeasible`, each with `how`), until `show` `format: gate` says `ready`.

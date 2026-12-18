@@ -160,7 +160,8 @@ export default function skillNudge(pi: ExtensionAPI) {
 
   // 1. My prompt mentions the topic -> preload the skill.
   pi.on("before_agent_start", async (event, ctx) => {
-    const rules = candidates(event.prompt ?? "", ctx, true);
+    // Runs started by a custom message (pi.sendMessage triggerTurn) have no prompt.
+    const rules = candidates(event.messageType === "user" ? event.prompt : "", ctx, true);
     if (rules.length === 0) return;
 
     const bodies = rules.map(skillBody).filter((body): body is string => Boolean(body));
